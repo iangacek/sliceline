@@ -1,39 +1,44 @@
 import { useEffect, useState } from "react";
+import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
+import { auth, googleProvider } from "../firebase";
 
-const auth = window.firebase.auth();
-const provider = new window.firebase.auth.GoogleAuthProvider();
-
+// loggedIn is "loading" until Firebase reports, then a User or null.
 export function useAuthentication() {
   const [authenticated, setAuthenticated] = useState("loading");
 
-  function login() {
-    auth.signInWithPopup(provider);
+  async function login() {
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (error) {
+      // Closing the popup is not an error worth reporting.
+      if (
+        error.code !== "auth/popup-closed-by-user" &&
+        error.code !== "auth/cancelled-popup-request"
+      ) {
+        console.error("Login failed:", error);
+        alert("Sorry, we couldn't log you in. Please try again.");
+      }
+    }
   }
 
-  function logout() {
-    auth
-      .signOut()
-      .then(function() {
-        // Sign-out successful.
-      })
-      .catch(function(error) {
-        // An error happened.
-      });
+  async function logout() {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
   }
 
   useEffect(() => {
-    auth.onAuthStateChanged(
-      function(user) {
-        if (user) {
-          setAuthenticated(user);
-        } else {
-          setAuthenticated();
-        }
-      },
-      function(error) {
-        console.log(error);
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      (user) => setAuthenticated(user || null),
+      (error) => {
+        console.error(error);
+        setAuthenticated(null);
       }
     );
+    return unsubscribe;
   }, []);
 
   return { login, logout, loggedIn: authenticated };

@@ -1,12 +1,10 @@
-import React from "react";
 import styled from "styled-components";
 import { FoodLabel } from "../Menu/FoodGrid";
 import { pizzaRed } from "../Styles/colors";
-import { Title } from "../Styles/title";
 import { formatPrice } from "../Data/FoodData";
-import { QuantityInput } from "../FoodDialog/QuantityInput";
+import { QuantityInput } from "./QuantityInput";
 import { useQuantity } from "../Hooks/useQuantity";
-import { Toppings } from "../FoodDialog/Toppings";
+import { Toppings } from "./Toppings";
 import { useToppings } from "../Hooks/useToppings";
 import { useChoice } from "../Hooks/useChoice";
 import { Choices } from "./Choices";
@@ -16,7 +14,7 @@ export const Dialog = styled.div`
   background-color: white;
   position: fixed;
   top: 75px;
-  z-index: 11;
+  z-index: 12;
   max-height: calc(100% - 100px);
   left: calc(50% - 250px);
   display: flex;
@@ -37,23 +35,25 @@ export const DialogFooter = styled.div`
   justify-content: center;
 `;
 
-export const ConfirmButton = styled(Title)`
+export const ConfirmButton = styled.button`
+  font-family: "Righteous", cursive;
+  font-size: 16px;
+  box-sizing: content-box;
   margin: 10px;
   color: white;
   height: 20px;
+  border: none;
   border-radius: 5px;
   padding: 10px;
   text-align: center;
   width: 200px;
   cursor: pointer;
   background-color: ${pizzaRed};
-  ${({ disabled }) =>
-    disabled &&
-    `
-  opacity: .5;
-  background-color: grey;
-  pointer-events: none;
-  `}
+  &:disabled {
+    opacity: 0.5;
+    background-color: grey;
+    cursor: default;
+  }
 `;
 
 export const DialogShadow = styled.div`
@@ -61,34 +61,32 @@ export const DialogShadow = styled.div`
   height: 100%;
   width: 100%;
   top: 0px;
+  left: 0px;
   background-color: black;
   opacity: 0.7;
   z-index: 11;
 `;
 
 const DialogBanner = styled.div`
-  min-height: 200px;
+  position: relative;
+  min-height: ${({ $img }) => ($img ? "200px" : "75px")};
   margin-bottom: 20px;
-  ${({ img }) => (img ? `background-image: url(${img});` : `min-height: 75px;`)}
+  ${({ $img }) => ($img ? `background-image: url(${$img});` : "")}
   background-position: center;
   background-size: cover;
 `;
 
 const DialogBannerName = styled(FoodLabel)`
-  top: 100px;
+  top: ${({ $img }) => ($img ? "100px" : "20px")};
   font-size: 30px;
   padding: 5px 40px;
-  top: ${({ img }) => (img ? `100px` : `20px`)};
 `;
 
-const pricePerTopping = 0.5;
+export const pricePerTopping = 0.5;
 
 export function getPrice(order) {
-  return (
-    order.quantity *
-    (order.price +
-      order.toppings.filter(t => t.checked).length * pricePerTopping)
-  );
+  const toppingCount = (order.toppings || []).filter((t) => t.checked).length;
+  return order.quantity * (order.price + toppingCount * pricePerTopping);
 }
 
 function hasToppings(food) {
@@ -96,7 +94,7 @@ function hasToppings(food) {
 }
 
 function FoodDialogContainer({ openFood, setOpenFood, setOrders, orders }) {
-  const quantity = useQuantity(openFood && openFood.quantity);
+  const quantity = useQuantity(openFood.quantity);
   const toppings = useToppings(openFood.toppings);
   const choiceRadio = useChoice(openFood.choice);
   const isEditing = openFood.index > -1;
@@ -105,11 +103,12 @@ function FoodDialogContainer({ openFood, setOpenFood, setOrders, orders }) {
     setOpenFood();
   }
 
+  const { index: _index, ...food } = openFood;
   const order = {
-    ...openFood,
+    ...food,
     quantity: quantity.value,
     toppings: toppings.toppings,
-    choice: choiceRadio.value
+    choice: choiceRadio.value,
   };
 
   function editOrder() {
@@ -124,18 +123,18 @@ function FoodDialogContainer({ openFood, setOpenFood, setOrders, orders }) {
     close();
   }
 
-  return openFood ? (
+  return (
     <>
       <DialogShadow onClick={close} />
-      <Dialog>
-        <DialogBanner img={openFood.img}>
-          <DialogBannerName> {openFood.name} </DialogBannerName>
+      <Dialog role="dialog" aria-modal="true" aria-label={openFood.name}>
+        <DialogBanner $img={openFood.img}>
+          <DialogBannerName $img={openFood.img}>{openFood.name}</DialogBannerName>
         </DialogBanner>
         <DialogContent>
           <QuantityInput quantity={quantity} />
           {hasToppings(openFood) && (
             <>
-              <h3> Would you like toppings? </h3>
+              <h3>Would you like toppings?</h3>
               <Toppings {...toppings} />
             </>
           )}
@@ -146,19 +145,20 @@ function FoodDialogContainer({ openFood, setOpenFood, setOrders, orders }) {
         <DialogFooter>
           <ConfirmButton
             onClick={isEditing ? editOrder : addToOrder}
-            disabled={openFood.choices && !choiceRadio.value}
+            disabled={Boolean(openFood.choices && !choiceRadio.value)}
           >
-            {" "}
-            {isEditing ? `Update order: ` : `Add to order: `}{" "}
-            {formatPrice(getPrice(order))}{" "}
+            {isEditing ? "Update order: " : "Add to order: "}
+            {formatPrice(getPrice(order))}
           </ConfirmButton>
         </DialogFooter>
       </Dialog>
     </>
-  ) : null;
+  );
 }
 
 export function FoodDialog(props) {
   if (!props.openFood) return null;
-  return <FoodDialogContainer {...props} />;
+  // The key resets the dialog's state whenever a different item is opened.
+  const key = `${props.openFood.name}-${props.openFood.index ?? "new"}`;
+  return <FoodDialogContainer key={key} {...props} />;
 }

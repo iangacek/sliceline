@@ -4,16 +4,13 @@ export function useQuantity(defaultQuantity) {
   const [value, setValue] = useState(defaultQuantity || 1);
 
   function onChange(e) {
-    if (!(+e.target.value >= 1)) {
-      setValue(1);
-      return;
-    }
-    setValue(+e.target.value);
+    const next = Math.floor(+e.target.value);
+    setValue(next >= 1 ? next : 1);
   }
 
   return {
     value,
     setValue,
-    onChange
+    onChange,
   };
 }

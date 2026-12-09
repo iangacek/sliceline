@@ -1,4 +1,3 @@
-import React from "react";
 import styled from "styled-components";
 
 const ToppingGrid = styled.div`
@@ -19,13 +18,11 @@ export function Toppings({ toppings, checkTopping }) {
   return (
     <ToppingGrid>
       {toppings.map((topping, i) => (
-        <CheckboxLabel>
+        <CheckboxLabel key={topping.name}>
           <ToppingCheckbox
             type="checkbox"
             checked={topping.checked}
-            onClick={() => {
-              checkTopping(i);
-            }}
+            onChange={() => checkTopping(i)}
           />
           {topping.name}
         </CheckboxLabel>
