@@ -1,6 +1,12 @@
 {
   "rules": {
-    ".read": true,
-    ".write": true
+    ".read": false,
+    ".write": false,
+    "orders": {
+      "$orderId": {
+        ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid && newData.child('email').val() === auth.token.email",
+        ".validate": "newData.hasChildren(['uid', 'email', 'displayName', 'order', 'createdAt'])"
+      }
     }
   }
+}

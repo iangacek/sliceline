@@ -1,4 +1,3 @@
-import React, { useState } from "react";
 import { Navbar } from "./Navbar/Navbar";
 import { Banner } from "./Banner/Banner";
 import { Menu } from "./Menu/Menu";
@@ -17,15 +16,15 @@ function App() {
   const orders = useOrders();
   const auth = useAuthentication();
   const orderDialog = useOrderDialog();
-  useTitle({...openFood, ...orders});
+  useTitle({ ...openFood, ...orders });
 
   return (
     <>
       <GlobalStyle />
-      <OrderDialog {...orderDialog} {...orders}/>
-      <FoodDialog {...openFood} {...orders}/>
-      <Navbar {...auth}/>
-      <Order {...orders} {...openFood} {...auth} {...orderDialog}/>
+      <OrderDialog {...orderDialog} {...orders} />
+      <FoodDialog {...openFood} {...orders} />
+      <Navbar {...auth} />
+      <Order {...orders} {...openFood} {...auth} {...orderDialog} />
       <Banner />
       <Menu {...openFood} />
     </>
